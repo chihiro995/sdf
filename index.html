@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 手机端适配核心 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>食品溯源信息</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            padding: 15px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .title {
+            text-align: center;
+            font-size: 20px;
+            color: #2d8cf0;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .info-item {
+            margin: 12px 0;
+            line-height: 1.6;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #555;
+            display: inline-block;
+            width: 90px;
+        }
+
+        /* 时间轴样式 */
+        .timeline {
+            border-left: 2px solid #2d8cf0;
+            padding-left: 15px;
+            margin-left: 5px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 10px;
+        }
+
+        .timeline-item::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            background: #2d8cf0;
+            border-radius: 50%;
+            position: absolute;
+            left: -20px;
+            top: 5px;
+        }
+
+        .conclusion {
+            color: #19be6b;
+            font-weight: bold;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+
+        .empty {
+            text-align: center;
+            color: #999;
+            padding: 30px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="title">食品溯源详情</div>
+        <div id="info"></div>
+    </div>
+
+    <script>
+        // 1. 从网址中获取 id 参数
+        function getQueryId() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('id');
+        }
+
+        // 2. 加载JSON数据并渲染页面
+        async function loadData() {
+            const id = getQueryId();
+            const infoBox = document.getElementById('info');
+
+            // 无ID时提示
+            if (!id) {
+                infoBox.innerHTML = '<div class="empty">未获取到产品ID，请扫码查看</div>';
+                return;
+            }
+
+            try {
+                // 读取产品数据
+                const res = await fetch('./products.json');
+                const products = await res.json();
+                
+                // 根据ID查找对应食品
+                const product = products.find(item => item.id == id);
+
+                if (!product) {
+                    infoBox.innerHTML = '<div class="empty">未找到该产品信息</div>';
+                    return;
+                }
+
+                // 渲染时间轴
+                let timelineHtml = '';
+                product.timeline.forEach(item => {
+                    timelineHtml += `
+                        <div class="timeline-item">
+                            ${item.time}：${item.step}
+                        </div>
+                    `;
+                });
+
+                // 渲染所有信息
+                infoBox.innerHTML = `
+                    <div class="info-item">
+                        <span class="label">食品名称：</span>${product.name}
+                    </div>
+                    <div class="info-item">
+                        <span class="label">产品编号：</span>${product.productCode}
+                    </div>
+                    <div class="info-item">
+                        <span class="label">批次号：</span>${product.batch}
+                    </div>
+                    <div class="info-item">
+                        <span class="label">产地：</span>${product.origin}
+                    </div>
+                    <div class="info-item">
+                        <span class="label">生产日期：</span>${product.produceDate}
+                    </div>
+                    <div class="info-item">
+                        <span class="label">检测结果：</span>${product.testResult}
+                    </div>
+                    <div class="info-item">
+                        <span class="label">物流时间轴：</span>
+                        <div class="timeline">${timelineHtml}</div>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">溯源结论：</span>
+                        <div class="conclusion">${product.conclusion}</div>
+                    </div>
+                `;
+
+            } catch (err) {
+                infoBox.innerHTML = '<div class="empty">数据加载失败，请刷新重试</div>';
+                console.error(err);
+            }
+        }
+
+        // 执行加载
+        loadData();
+    </script>
+</body>
+</html>
